@@ -2,6 +2,8 @@ from openai import OpenAI
 from pydantic import BaseModel, Field
 from enum import Enum
 
+from app.config import setting
+
 class UrgencyLevel(str, Enum):
     LOW = "baixa"
     MEDIUM = "media"
@@ -32,9 +34,16 @@ class ExtractedLeadData(BaseModel):
         description="Verdadeiro se houver reclamação grave, ameaça de cancelamento ou pedido jurídico."
     )
 
+class ExtractionRequest(BaseModel):
+    raw_text: str = Field(
+        min_length=10,
+        description="Texto bruto (e-mail, mensagem de WhatsApp ou transcrição) para análise.",
+    )
+
 class AIExtractorService:
     def __init__(self) -> None:
-            self.client: OpenAI = OpenAI()
+            self.setting = setting
+            self.client: OpenAI = OpenAI(api_key=setting.openai_api_key)
     
     def extract_lead_info(self, raw_text: str) -> ExtractedLeadData | None:
         instruction = (

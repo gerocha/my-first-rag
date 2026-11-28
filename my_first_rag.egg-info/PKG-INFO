@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: my-first-rag
+Version: 0.1.0
+Summary: Add your description here
+Requires-Python: >=3.14
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi[standard]>=0.165.0
+Requires-Dist: openai>=3.60.0
+Requires-Dist: pydantic-settings>=2.16.3
