@@ -47,3 +47,24 @@ class UsageMetrics(BaseModel):
 class ExtractionResponse(BaseModel):
     data: ExtractedLeadData
     usage: UsageMetrics
+
+class DocumentChunk(BaseModel):
+    doc_id: str = Field(description="Identificador único do trecho (ex: 'fastapi-auth-01').")
+    title: str = Field(description="Título da seção ou arquivo de origem.")
+    content: str = Field(min_length=10, description="Conteúdo textual a ser vetorizado.")
+    source_url: str | None = Field(default=None, description="Link de referência opcional.")
+
+class SearchResultItem(BaseModel):
+    doc_id: str
+    title: str
+    content: str
+    source_url: str | None
+    score: float = Field(description="Similaridade de cosseno (0 a 1).")
+
+class IngestRequest(BaseModel):
+    documents: list[DocumentChunk]
+
+class SearchRequest(BaseModel):
+    query: str = Field(min_length=3, description="Pergunta ou termo em linguagem natural.")
+    limit: int = Field(default=3, ge=1, le=10, description="Quantidade máxima de resultados.")
+    min_score: float = Field(default=0.5, ge=0.0, le=1.0, description="Corte mínimo de similaridade.")
