@@ -5,6 +5,7 @@ class Setting(BaseSettings):
     embedding_model: str = "text-embedding-3-small"
     qdrant_path: str = "./qdrant_data"
     collection_name: str = "tech_docs"
+    model: str = "gpt-5.4-mini"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

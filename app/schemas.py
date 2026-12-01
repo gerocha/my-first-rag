@@ -68,3 +68,37 @@ class SearchRequest(BaseModel):
     query: str = Field(min_length=3, description="Pergunta ou termo em linguagem natural.")
     limit: int = Field(default=3, ge=1, le=10, description="Quantidade máxima de resultados.")
     min_score: float = Field(default=0.5, ge=0.0, le=1.0, description="Corte mínimo de similaridade.")
+
+class CitedSources(BaseModel):
+    doc_id: str
+    title: str
+    score: float
+    source_url: str | None = None
+
+class RAGResponse(BaseModel):
+    question: str
+    is_answered: bool
+    answer: str
+    sources: list[CitedSources]
+    usage: UsageMetrics
+
+
+class RAGModelOutput(BaseModel):
+    is_answered: bool = Field(
+        description="Verdadeiro APENAS se o contexto fornecido contiver informações suficientes para responder à pergunta."
+    )
+    answer: str = Field(
+        description=(
+            "Resposta clara e objetiva baseada EXCLUSIVAMENTE no contexto. "
+            "Se is_answered for falso, informe que não há informações suficientes nos documentos indexados."
+        )
+    )
+    cited_doc_ids: list[str] = Field(
+        default_factory=list,
+        description="Lista exata dos 'doc_id' utilizados para formular a resposta. Vazia se is_answered for falso.",
+    )
+
+class RAGRequest(BaseModel):
+    question: str = Field(min_length=5, description="Pergunta do usuário sobre a base de conhecimento.")
+    top_k: int = Field(default=4, ge=1, le=10, description="Quantidade máxima de trechos recuperados.")
+    min_score: float = Field(default=0.45, ge=0.0, le=1.0, description="Nota de corte de similaridade.")

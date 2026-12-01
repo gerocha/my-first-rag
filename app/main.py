@@ -2,11 +2,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 
 from app.services.extractor import AIExtractorService
-from app.schemas import ExtractionRequest, ExtractionResponse, IngestRequest, SearchRequest, SearchResultItem
+from app.schemas import ExtractionRequest, ExtractionResponse, IngestRequest, RAGRequest, RAGResponse, SearchRequest, SearchResultItem
+from app.services.rag import RAGService
 from app.services.vector_store import VectorStoreService
 
 extractor_service = AIExtractorService()
 vector_service = VectorStoreService()
+rag_service = RAGService(vector_store=vector_service)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -48,3 +50,13 @@ async def search_docs(payload: SearchRequest) -> list[SearchResultItem]:
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Erro na busca: {str(exc)}") from exc
 
+
+@app.post("/ask", response_model=RAGResponse)
+async def ask_knowledge_base(payload: RAGRequest):
+    try:
+        return await rag_service.answer_question(
+                question=payload.question,
+                top_k=payload.top_k,
+                min_score=payload.min_score)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Erro no pipeline RAG: {str(exc)}") from exc
