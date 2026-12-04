@@ -1,3 +1,4 @@
+from email.policy import strict
 import uuid
 
 from openai import AsyncOpenAI
@@ -86,3 +87,38 @@ class VectorStoreService:
                         )
                     )
         return results
+
+    async def _embed_batch(self, texts: list[str]) -> list[list[float]]:
+        """ gera vetores em lote """
+        response = await self.client.embeddings.create(
+                model=setting.embedding_model,
+                input=texts,
+                dimensions=self.vector_size)
+        return [emb.embedding for emb in response.data]
+
+    async def ingest_documents(self, documents: list[DocumentChunk],
+                               batch_size: int = 50) -> int:
+        """ gera embeding em lote e guarda no db vetorial """
+        if not documents:
+            return 0
+
+        await self._ensure_collection()
+        total_indexed = 0
+
+        for i in range(0, len(documents), batch_size):
+            batch_docs = documents[i: i + batch_size]
+            texts = [f"{doc.title}\n{doc.content}" for doc in batch_docs]
+            vectors = await self._embed_batch(texts)
+
+            points = [
+                    PointStruct(
+                        id=str(uuid.uuid5(uuid.NAMESPACE_DNS, doc.doc_id)),
+                        vector=vector,
+                        payload=doc.model_dump()
+                        )
+                    for doc, vector in zip(batch_docs, vectors, strict=True)]
+
+            await self.qdrant.upsert(collection_name=self.collection, points=points)
+            total_indexed += len(points)
+
+        return total_indexed
